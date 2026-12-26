@@ -1,0 +1,47 @@
+x-app: &app
+  build: .
+  image: tomato-live:local
+  env_file: .env
+  environment:
+    DATABASE_URL: postgresql://tomato:${POSTGRES_PASSWORD}@postgres:5432/tomato
+    REDIS_URL: redis://redis:6379
+  depends_on:
+    migrate: {condition: service_completed_successfully}
+    redis: {condition: service_healthy}
+  restart: unless-stopped
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: tomato
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: ["db:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "tomato"]
+      interval: 2s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes --maxmemory-policy noeviction
+    ports: ["127.0.0.1:6379:6379"]
+    volumes: ["cache:/data"]
+    healthcheck:
+      test: ["CMD","redis-cli","ping"]
+      interval: 2s
+      retries: 20
+  migrate:
+    <<: *app
+    depends_on:
+      postgres: {condition: service_healthy}
+    command: npm run migrate
+    restart: "no"
+  api:
+    <<: *app
+    ports: ["${PORT:-3000}:${PORT:-3000}"]
+  worker:
+    <<: *app
+    command: npm run worker
+volumes:
+  db:
+  cache:
