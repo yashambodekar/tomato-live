@@ -29,4 +29,12 @@ The first attempt overlapped two Docker dependency installs and timed out under 
 
 ## Remaining verification
 
-Container and final branch checks in progress. The first multi-stage Docker build exhausted the workspace disk with the VFS driver. A smaller build uses one dependency installation and prunes development dependencies. No Gemini API key was supplied. The deterministic support path is tested. External Gemini invocation and public hosting are unverified.
+The first multi-stage Docker build exhausted the workspace disk with the VFS driver. A smaller build uses one dependency installation and prunes development dependencies. No Gemini API key was supplied. The deterministic support path is tested. External Gemini invocation and public hosting are unverified.
+
+## Additional checks
+
+- Default 200-order burst on the same two CPUs completed 200 deliveries over 64.622 s from 4,431 requests at 3.09 deliveries/s. No errors, duplicates, capacity violations or remaining allocations were observed. The heavier arrival rate caused queueing. READY-to-offer p95 was 2.285 s by PostgreSQL timestamps. End-to-end READY request to rider acceptance took 14.883 s at p50 and 21.806 s at p95, with a 24.256 s maximum. Provision additional capacity for that burst rate.
+- Real-clock HTTP test, with no deadline manipulation, observed the first offer in 401 ms and the next rider's offer 30.861 s later. The old rider received 409 and the position was absent after 61 seconds.
+- The smaller Docker image built locally. The Cloud VFS driver copied the image for each container and exhausted local space during full Compose creation. Local load tests used host Node processes with PostgreSQL and Redis in Docker.
+- [Initial GitHub Actions run](https://github.com/yashambodekar/tomato-live/actions/runs/52002472495) passed installation, generation, migration, Jest and Docker build. [PR 1](https://github.com/yashambodekar/tomato-live/pull/1) is open for review. Main remains at c28c6cd.
+- [Isolated GitHub Actions run on 853e599](https://github.com/yashambodekar/tomato-live/actions/runs/52002838989) passed both jobs. The full Docker Compose deployment passed readiness and OpenAPI checks. Its 100-rider simulator delivered 200/200 in 38.643 s with 6,921 requests, 5.18 deliveries/s, READY-to-accept p50 473 ms, p95 808 ms, max 866 ms. There were zero errors, duplicates, over-capacity or unreleased assignments and SQL peak load was two. CI removes its temporary deployment after the test.

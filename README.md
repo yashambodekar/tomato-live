@@ -10,7 +10,8 @@ Use Node 24 and Docker Compose v2. Run the following from the repository root. C
 
 ```sh
 PAYMENT_WEBHOOK_SECRET=whsec_aiopen_r2_test node scripts/configure.mjs --eval
-docker compose up --build -d
+docker build -t tomato-live:local .
+docker compose up -d --no-build
 docker compose ps
 curl -f http://localhost:3000/ready
 ```
