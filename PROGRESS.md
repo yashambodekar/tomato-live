@@ -29,7 +29,7 @@ The first attempt overlapped two Docker dependency installs and timed out under 
 
 ## Remaining verification
 
-The first multi-stage Docker build exhausted the workspace disk with the VFS driver. A smaller build uses one dependency installation and prunes development dependencies. No Gemini API key was supplied. The deterministic support path is tested. External Gemini invocation and public hosting are unverified.
+The first multi-stage Docker build exhausted the workspace disk with the VFS driver. A smaller build uses one dependency installation and prunes development dependencies. No Gemini API key was supplied. The deterministic support path is tested. External Gemini invocation remains unverified.
 
 ## Additional checks
 
@@ -38,3 +38,11 @@ The first multi-stage Docker build exhausted the workspace disk with the VFS dri
 - The smaller Docker image built locally. The Cloud VFS driver copied the image for each container and exhausted local space during full Compose creation. Local load tests used host Node processes with PostgreSQL and Redis in Docker.
 - [Initial GitHub Actions run](https://github.com/yashambodekar/tomato-live/actions/runs/52002472495) passed installation, generation, migration, Jest and Docker build. [PR 1](https://github.com/yashambodekar/tomato-live/pull/1) is open for review. Main remains at c28c6cd.
 - [Isolated GitHub Actions run on 853e599](https://github.com/yashambodekar/tomato-live/actions/runs/52002838989) passed both jobs. The full Docker Compose deployment passed readiness and OpenAPI checks. Its 100-rider simulator delivered 200/200 in 38.643 s with 6,921 requests, 5.18 deliveries/s, READY-to-accept p50 473 ms, p95 808 ms, max 866 ms. There were zero errors, duplicates, over-capacity or unreleased assignments and SQL peak load was two. CI removes its temporary deployment after the test.
+
+## Public deployment
+
+[Render](https://tomato-live-mqtk.onrender.com/docs) deployed commit a22435d on a free Singapore web service with free PostgreSQL 16 and Key Value. The later test and documentation commits leave the deployed application logic unchanged. The evaluator is enabled. Free database expiry is 26 January 2027 at 16:24 UTC.
+
+The [public smoke test](https://github.com/yashambodekar/tomato-live/actions/runs/52137518844) passed against Render from GitHub Actions. It checked readiness and docs, order idempotency, unpaid acceptance, signature and replay handling, dispatch and duplicate acceptance, SSE movement and ETA changes, pickup, deterministic support and delivery. The 200 and 300 order measurements above are separate local and CI tests. Render throughput has not been measured.
+
+The Cloud network rejected direct requests to the public host. Render logs showed both processes started. One local run on a reused test database timed out in the worker retry test. All 12 passed after migration on a fresh database and separate Redis logical DB.

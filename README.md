@@ -4,6 +4,16 @@ A TypeScript delivery backend with an Express API, a BullMQ dispatch worker, Pos
 
 [Architecture and concurrency](ARCHITECTURE.md) · [Requirements](REQUIREMENTS.md) · [Verification and limitations](PROGRESS.md)
 
+## Public evaluation API
+
+[Swagger UI](https://tomato-live-mqtk.onrender.com/docs) · [OpenAPI JSON](https://tomato-live-mqtk.onrender.com/openapi.json) · [Readiness](https://tomato-live-mqtk.onrender.com/ready) · [Public smoke test](https://github.com/yashambodekar/tomato-live/actions/runs/52137518844)
+
+Use `https://tomato-live-mqtk.onrender.com` as the base URL. The evaluation flag is enabled and the payment provider uses the published test value. Use synthetic data only. The free web service can sleep during inactivity, which pauses the worker as well. Open the readiness URL and wait for a successful response before timing a run. Render lists the free PostgreSQL database expiry as **26 January 2027 at 16:24 UTC**.
+
+The Singapore deployment uses `render.yaml` on `feature/tomato-live`. The startup script applies migrations, supervises the API and BullMQ worker as separate processes, and stops both if one exits. The PostgreSQL and Key Value endpoints are internal. Automatic sync and automatic deploys are off. Apply any future branch changes manually in the Render dashboard. For a new Blueprint, supply the competition signing value below when prompted. The Blueprint generates its own JWT secret.
+
+To verify a disposable deployment, export `API_URL` and `PAYMENT_WEBHOOK_SECRET`, then run `node scripts/smoke.mjs` with Node 24. This creates three test identities and one delivered order and checks payment, dispatch, movement, ETA, pickup and support.
+
 ## Start a disposable evaluation deployment
 
 Use Node 24 and Docker Compose v2. Run the following from the repository root. Configuration writes a new ignored `.env` and refuses to overwrite an existing file. The competition secret below is public test data. Keep this environment isolated from real orders.
