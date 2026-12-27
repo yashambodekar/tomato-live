@@ -1,0 +1,58 @@
+name: Integration
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 3s --health-retries 15
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: --health-cmd "redis-cli ping" --health-interval 3s --health-retries 15
+    env:
+      ENABLE_EVAL: "true"
+      DATABASE_URL: postgresql://postgres@127.0.0.1:5432/postgres
+      REDIS_URL: redis://127.0.0.1:6379
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: |
+          echo "JWT_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          echo "PAYMENT_WEBHOOK_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+      - run: npm ci --ignore-scripts
+      - run: npm run generate
+      - run: npm run migrate
+      - run: npm test
+
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node scripts/configure.mjs --eval
+      - run: docker build -t tomato-live:local .
+      - run: docker compose up -d --no-build
+      - run: curl --fail --retry 15 --retry-all-errors --retry-delay 2 http://localhost:3000/ready
+      - run: curl --fail --silent http://localhost:3000/openapi.json | jq -e '.paths["/api/orders"].post'
+      - run: docker compose exec -T api npm run simulate -- --audit
+      - if: failure()
+        run: docker compose logs --tail 40 api worker migrate
+      - if: always()
+        run: docker compose down

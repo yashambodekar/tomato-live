@@ -1,0 +1,54 @@
+{
+  "name": "tomato-live",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build": "tsc",
+    "generate": "node scripts/generate.mjs",
+    "migrate": "node scripts/migrate.mjs",
+    "start": "node dist/src/server.js",
+    "worker": "node dist/src/worker.js",
+    "test": "npm run build && node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand",
+    "simulate": "node scripts/simulate.mjs",
+    "format": "prettier --write src tests scripts package.json"
+  },
+  "jest": {
+    "testMatch": [
+      "<rootDir>/dist/tests/**/*.test.js"
+    ],
+    "transform": {},
+    "testTimeout": 20000
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
+    "bullmq": "^6.9.2",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "ioredis": "^6.2.0",
+    "jsonwebtoken": "^9.0.3",
+    "pg": "^8.23.1",
+    "pino": "^10.4.0",
+    "swagger-ui-express": "^5.0.1",
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/jest": "^30.0.0",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/node": "^24.19.5",
+    "@types/pg": "^8.23.1",
+    "@types/supertest": "^7.2.1",
+    "@types/swagger-ui-express": "^4.1.8",
+    "jest": "^30.5.2",
+    "prettier": "^3.10.3",
+    "prisma": "^7.10.1",
+    "supertest": "^7.3.2",
+    "typescript": "^5.9.3"
+  }
+}

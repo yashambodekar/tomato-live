@@ -1,0 +1,1 @@
+Use Node 24. Run npm ci, npm run generate, npm run build and npm test with isolated PostgreSQL and Redis services. Never use a production database for tests. Keep durable work in the order transaction and lock the order before the rider. Preserve the evaluator wire format. Record verification in PROGRESS.md.

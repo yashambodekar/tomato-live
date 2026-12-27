@@ -1,0 +1,38 @@
+services:
+  - type: web
+    name: tomato-live
+    runtime: docker
+    region: singapore
+    plan: free
+    branch: feature/tomato-live
+    autoDeployTrigger: off
+    healthCheckPath: /ready
+    dockerCommand: node scripts/host.mjs
+    envVars:
+      - key: ENABLE_EVAL
+        value: "true"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: PAYMENT_WEBHOOK_SECRET
+        sync: false
+      - key: DATABASE_URL
+        fromDatabase:
+          name: tomato-live-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: tomato-live-queue
+          property: connectionString
+  - type: keyvalue
+    name: tomato-live-queue
+    region: singapore
+    plan: free
+    maxmemoryPolicy: noeviction
+    ipAllowList: []
+databases:
+  - name: tomato-live-db
+    region: singapore
+    plan: free
+    postgresMajorVersion: "16"
+    ipAllowList: []
