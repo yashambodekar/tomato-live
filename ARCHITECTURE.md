@@ -1,5 +1,50 @@
 # Tomato Live internals
 
+## System diagram
+
+```mermaid
+flowchart LR
+    C[Customer] -->|Orders and support| A[Express API]
+    R[Restaurant] -->|Status| A
+    D[Rider] -->|Location and acceptance| A
+    P[Mock payment provider] -->|Signed webhook| A
+    A -->|Orders, payments and outbox| DB[(PostgreSQL)]
+    DB -->|Committed events| O[Outbox relay]
+    O -->|Search and expiry jobs| Q[BullMQ on Redis]
+    Q --> W[Dispatch worker]
+    W -->|Offers and slot reservations| DB
+    A -->|Position and heartbeat| G[Redis GEO and TTL keys]
+    G -->|Nearest online riders| W
+    O -->|Order changes| S[Redis Pub/Sub]
+    A -->|Location changes| S
+    S --> T[SSE gateway in API]
+    T -->|Status, position and ETA| C
+    A -->|Question and tool definitions| M[Gemini]
+    M -->|Selected tool| A
+```
+
+The worker process hosts the relay and job consumer. The API hosts the SSE gateway. GEO, Pub/Sub and BullMQ share one Redis-compatible instance.
+
+## Data model
+
+| Tables | Relationships and invariants |
+|---|---|
+| `users`, `restaurants`, `riders` | Restaurant and rider profiles use a user ID as their primary key. Rider counts obey the database capacity check. |
+| `orders`, `order_items`, `order_status_history` | Each order references a customer and restaurant. An order can have many line items and history entries. Each transition records its actor and time. |
+| `idempotency_keys` | Each customer and key pair maps to a payload hash and one order. |
+| `payment_events`, `payments` | Provider event IDs are unique. The order ID is the payment primary key, and the recorded event cannot settle a second order. |
+| `dispatch_offers`, `order_assignments` | An order may have many attempts and one assignment. A composite foreign key ties the assignment to its exact offer, order and rider. |
+| `outbox_events` | Each event references its order. Expiry events also reference a specific offer. A search job ID on the order identifies the current retry. |
+
+See the [SQL migrations](prisma/migrations) for foreign keys, checks and partial unique indexes.
+
+## Trade-offs
+
+- Reserving a slot at offer time prevents oversubscription. An unanswered offer can hold the slot for 30 seconds.
+- Redis keeps frequent location writes off PostgreSQL. After a Redis data loss, riders must ping again before they qualify. PostgreSQL retains assignments.
+- Pub/Sub and fresh SSE snapshots keep tracking current without storing every coordinate. Reconnects can miss intermediate movements.
+- The free deployment shares CPU between the API and worker. A sleeping instance pauses dispatch until the service wakes. Separate processes can run on independent hosts when demand grows.
+
 ## Write path
 
 Node serves Express in one process. A separately executable worker polls the PostgreSQL outbox every 75 ms and consumes BullMQ jobs. Both processes use a Prisma Client with a pg pool capped at 20 connections. Provision at least 40 connections per API/worker pair plus headroom for migrations and operators.

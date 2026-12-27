@@ -14,6 +14,43 @@ The Singapore deployment uses `render.yaml` on `feature/tomato-live`. The startu
 
 To verify a disposable deployment, export `API_URL` and `PAYMENT_WEBHOOK_SECRET`, then run `node scripts/smoke.mjs` with Node 24. This creates three test identities and one delivered order and checks payment, dispatch, movement, ETA, pickup and support.
 
+## Test logins
+
+Open [Swagger UI](https://tomato-live-mqtk.onrender.com/docs) in a private window. Expand `POST /api/eval/actors`, select **Try it out**, paste the following JSON and select **Execute**.
+
+```json
+{"riders":2,"restaurants":1,"customers":1,"near":{"lat":18.5204,"lng":73.8567},"rider_capacity":2}
+```
+
+Each response creates fresh accounts. Save their IDs and tokens for this session. Select **Authorize** and paste the token alone. Sign out and authorize again to change roles. Tokens expire after 12 hours. No shared passwords are needed.
+
+| Token | First action |
+|---|---|
+| `riders[0].token` | Send a location near the restaurant using `riders[0].id`. Refresh it every five seconds. |
+| `customers[0].token` | Create an order using `restaurants[0].id` and a new idempotency key. |
+| `restaurants[0].token` | After the signed payment, set ACCEPTED and then READY. |
+
+Continue with the [API walkthrough](#api-walkthrough). Admin access is restricted to operators. For local configuration, see [the environment template](.env.example).
+
+## Feature status
+
+| Scope | Evidence |
+|---|---|
+| JWT ownership, order creation, payment verification, dispatch and capacity | Implemented. [Integration and Compose checks](https://github.com/yashambodekar/tomato-live/actions/runs/52141471532) passed. |
+| Live SSE tracking, changing ETA and Gemini support | Verified on Render with [one synthetic delivery](https://github.com/yashambodekar/tomato-live/actions/runs/52137518844/job/161230760609). |
+| Compatible batching, surge-based retry timing and distributed rate limits | Implemented and covered by [integration tests](tests/api.test.ts). |
+| Load testing | The isolated local run assigned 300 orders in 116.37 seconds with no duplicate assignments or capacity violations. See [all measured runs](PROGRESS.md), including timeouts under resource contention. Public hosting throughput remains unmeasured. |
+
+## AI usage log
+
+| Date (UTC) | Tool | Work performed |
+|---|---|---|
+| 26 Dec 2026 | OpenAI Codex | Used the competition brief to design and implement the API, database migrations, worker, tracking, support tools, tests and simulator. Ran tests and investigated build and load-test failures. |
+| 27 Dec 2026 | OpenAI Codex | Prepared the Render configuration, deployed the service, verified the public API through GitHub Actions and updated the submission documentation. |
+| 27 Dec 2026 | Gemini | The live support endpoint received a Gemini function call for a customer order inquiry. The application validated the selected tool and rendered facts from the authorized order. |
+
+Gemini selects among `get_order_status`, `get_dispatch_status`, `get_rider_location`, `get_order_eta` and `classify_delay_reason`. The server controls order access and computes delay reasons. If the model is unavailable, the response identifies its source as `deterministic`. The earlier fallback-only checks in PROGRESS.md predate the successful live Gemini check.
+
 ## Start a disposable evaluation deployment
 
 Use Node 24 and Docker Compose v2. Run the following from the repository root. Configuration writes a new ignored `.env` and refuses to overwrite an existing file. The competition secret below is public test data. Keep this environment isolated from real orders.
