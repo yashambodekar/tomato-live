@@ -1,0 +1,22 @@
+name: Public evaluator smoke test
+on:
+  push:
+    branches: [feature/tomato-live]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[check evaluator]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node scripts/smoke.mjs
+        env:
+          API_URL: https://tomato-live-mqtk.onrender.com
+          # Published competition test vector for the disposable evaluator.
+          PAYMENT_WEBHOOK_SECRET: whsec_aiopen_r2_test
